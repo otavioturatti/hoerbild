@@ -46,6 +46,21 @@ class TextWordsTests(unittest.TestCase):
     def test_a_single_english_word_does_not_make_a_german_text_english(self):
         self.assertEqual(hits("Baby, ich war bei dir und die Welt war hell, yeah"), {"liebe": 1, "freude": 1})
 
+    def test_english_grab_and_gift_are_no_mood_words(self):
+        self.assertEqual(hits("I want to grab you and give you a gift"), {})
+        self.assertEqual(hits("She grabbed the gifts and he is gifted"), {})
+
+    def test_german_grab_and_gift_still_count(self):
+        self.assertEqual(hits("Ich stehe an dem Grab und das Gift ist in mir"), {"aggression": 1, "trauer": 1})
+        self.assertEqual(hits("Giftig"), {"aggression": 1})
+        self.assertEqual(hits("Grabstein"), {"trauer": 1})
+
+    def test_german_dick_is_no_mood_word(self):
+        self.assertEqual(hits("Die Wolken sind dick und der Nebel ist dicker"), {})
+
+    def test_english_dick_still_counts(self):
+        self.assertEqual(hits("You are a dick and he is a dickhead"), {"provokation": 2})
+
     def test_common_words_with_the_same_beginning_do_not_count(self):
         self.assertEqual(hits("I feel better in winter, the wind is at my window"), {})
         self.assertEqual(hits("We start to stare at Richard and Betty"), {})

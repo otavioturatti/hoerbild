@@ -439,7 +439,9 @@ _NEGATIV = {"aggression": 0.8, "trauer": 1.0, "zweifel": 0.4}
 _ERREGEND = {"aggression": 1.0, "freude": 0.7, "staerke": 0.6, "provokation": 0.6}
 
 # Englische Einträge im WORTSCHATZ, die im Deutschen etwas ganz anderes heißen.
-_NUR_ENGLISCH = {"war", "die", "hell"}
+_NUR_ENGLISCH = {"war", "die", "hell", "dick*"}
+# Umgekehrt: deutsche Einträge, die im Englischen etwas ganz anderes heißen.
+_NUR_DEUTSCH = {"grab*", "gift*"}
 # Häufige Wörter, die es nur in einer der beiden Sprachen gibt (also nicht "in", "so", "was", "will").
 _DEUTSCHE_WOERTER = set(
     "ich du er sie es wir ihr mich mir dich dir uns mein meine dein deine und oder aber nicht kein keine "
@@ -454,18 +456,24 @@ def _normalisiere(s: str) -> str:
     return unicodedata.normalize("NFC", s.lower())
 
 
-def _ist_deutsch(tokens: list[str]) -> bool:
-    return sum(w in _DEUTSCHE_WOERTER for w in tokens) > sum(w in _ENGLISCHE_WOERTER for w in tokens)
+def _falsche_sprache(tokens: list[str]) -> set[str]:
+    """Einträge, die in der Sprache des Textes nicht zählen; ohne klare Sprache zählen alle."""
+    deutsch = sum(w in _DEUTSCHE_WOERTER for w in tokens)
+    englisch = sum(w in _ENGLISCHE_WOERTER for w in tokens)
+    if deutsch == englisch:
+        return set()
+    return _NUR_ENGLISCH if deutsch > englisch else _NUR_DEUTSCH
 
 
 def _treffer(text: str) -> dict:
     t = _normalisiere(text)
     tokens = re.findall(r"[a-zäöüß']+", t)
-    if _ist_deutsch(tokens):
-        tokens = [w for w in tokens if w not in _NUR_ENGLISCH]
+    falsche_sprache = _falsche_sprache(tokens)
     zaehl = {k: 0 for k in WORTSCHATZ}
     for kat, liste in WORTSCHATZ.items():
         for e in liste:
+            if e in falsche_sprache:
+                continue
             if " " in e:  # Mehrwort-Ausdruck
                 zaehl[kat] += t.count(e)
             elif e.endswith("*"):
